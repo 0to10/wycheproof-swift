@@ -1,0 +1,30 @@
+name: Sync Wycheproof
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refresh vendor/wycheproof from upstream
+        run: scripts/sync-wycheproof.sh
+
+      - name: Commit and push when the vendored tree changed
+        run: |
+          if [ -z "$(git status --porcelain -- vendor)" ]; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A vendor
+          git commit -m "Update Wycheproof vendor tree to $(cut -c1-12 vendor/wycheproof/UPSTREAM_COMMIT)"
+          git push
